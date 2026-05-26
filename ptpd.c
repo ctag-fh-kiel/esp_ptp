@@ -3047,7 +3047,7 @@ int ptpd_start(FAR const char *interface)
 #ifdef ESP_PTP
   if (s_state == NULL) {
     xTaskCreate(ptp_daemon, "PTPD", CONFIG_NETUTILS_PTPD_STACKSIZE,
-                (void *)interface, 6, NULL);
+                (void *)interface, configMAX_PRIORITIES - 2, NULL);
     return 1;
   }
   ESP_LOGE(TAG, "Other instance of PTP is already running");
