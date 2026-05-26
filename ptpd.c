@@ -793,50 +793,34 @@ static void ptp_format_to_timespec(FAR const uint8_t *timestamp,
 static bool is_better_clock(FAR const struct ptp_announce_s *a,
                             FAR const struct ptp_announce_s *b)
 {
-  int system_identity_check = 1;
+  int cmp;
 
-  if  (a->gm_priority1 < b->gm_priority1     /* Main priority field */
-    || a->gm_quality[0] < b->gm_quality[0]   /* Clock class */
-    || a->gm_quality[1] < b->gm_quality[1]   /* Clock accuracy */
-    || a->gm_quality[2] < b->gm_quality[2]   /* Clock variance high byte */
-    || a->gm_quality[3] < b->gm_quality[3]   /* Clock variance low byte */
-    || a->gm_priority2 < b->gm_priority2     /* Sub priority field */
-    || memcmp(a->gm_identity, b->gm_identity, sizeof(a->gm_identity)) < 0)
-    {
-      system_identity_check = -1;
-    }
-    else if (a->gm_priority1 == b->gm_priority1      /* Main priority field */
-      && a->gm_quality[0] == b->gm_quality[0] /* Clock class */
-      && a->gm_quality[1] == b->gm_quality[1] /* Clock accuracy */
-      && a->gm_quality[2] == b->gm_quality[2] /* Clock variance high byte */
-      && a->gm_quality[3] == b->gm_quality[3]  /* Clock variance low byte */
-      && a->gm_priority2 == b->gm_priority2 /* Sub priority field */
-      && memcmp(a->gm_identity, b->gm_identity, sizeof(a->gm_identity)) == 0)
-    {
-      system_identity_check = 0;
-    }
+  /* BMCA fields are ordered tie-breakers, not independent advantages. */
+  if (a->gm_priority1 != b->gm_priority1)
+    return a->gm_priority1 < b->gm_priority1;
 
-  // Check if A is a better clock source than B
-  if ((system_identity_check < 0) /* Compare root system identity */
-    || ((system_identity_check == 0) &&
-          (memcmp(a->stepsremoved, b->stepsremoved, sizeof(a->stepsremoved)) < 0)) /* Compare steps removed */
-    || ((system_identity_check == 0) &&
-          (memcmp(a->stepsremoved, b->stepsremoved, sizeof(a->stepsremoved)) == 0) &&
-          (memcmp(a->header.sourceidentity, b->header.sourceidentity,
-                  sizeof(a->header.sourceidentity)) < 0)) /* Compare source port identity */
-    || ((system_identity_check == 0) &&
-          (memcmp(a->stepsremoved, b->stepsremoved, sizeof(a->stepsremoved)) == 0) &&
-          (memcmp(a->header.sourceidentity, b->header.sourceidentity,
-                  sizeof(a->header.sourceidentity)) == 0) &&
-          (memcmp(a->header.sourceportindex, b->header.sourceportindex,
-                  sizeof(a->header.sourceportindex)) < 0))) /* Compare port number */
-    {
-      return true;
-    }
-    else
-    {
-      return false;
-    }
+  cmp = memcmp(a->gm_quality, b->gm_quality, sizeof(a->gm_quality));
+  if (cmp != 0)
+    return cmp < 0;
+
+  if (a->gm_priority2 != b->gm_priority2)
+    return a->gm_priority2 < b->gm_priority2;
+
+  cmp = memcmp(a->gm_identity, b->gm_identity, sizeof(a->gm_identity));
+  if (cmp != 0)
+    return cmp < 0;
+
+  cmp = memcmp(a->stepsremoved, b->stepsremoved, sizeof(a->stepsremoved));
+  if (cmp != 0)
+    return cmp < 0;
+
+  cmp = memcmp(a->header.sourceidentity, b->header.sourceidentity,
+               sizeof(a->header.sourceidentity));
+  if (cmp != 0)
+    return cmp < 0;
+
+  return memcmp(a->header.sourceportindex, b->header.sourceportindex,
+                sizeof(a->header.sourceportindex)) < 0;
 }
 
 static int64_t timespec_to_ms(FAR const struct timespec *ts)
