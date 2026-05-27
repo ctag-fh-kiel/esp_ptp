@@ -3046,8 +3046,11 @@ int ptpd_start(FAR const char *interface)
 {
 #ifdef ESP_PTP
   if (s_state == NULL) {
-    xTaskCreate(ptp_daemon, "PTPD", CONFIG_NETUTILS_PTPD_STACKSIZE,
-                (void *)interface, configMAX_PRIORITIES - 2, NULL);
+    /* gPTP is network-plane real-time work. Keep it on core 0 beside EMAC;
+     * core 1 is reserved for AVTP/I2S audio processing. */
+    xTaskCreatePinnedToCore(ptp_daemon, "PTPD", CONFIG_NETUTILS_PTPD_STACKSIZE,
+                            (void *)interface, configMAX_PRIORITIES - 2, NULL,
+                            0);
     return 1;
   }
   ESP_LOGE(TAG, "Other instance of PTP is already running");
